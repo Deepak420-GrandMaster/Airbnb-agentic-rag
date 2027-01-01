@@ -22,9 +22,8 @@ Ask for a place to stay in plain English, and get answers from **real Airbnb lis
 
 ```mermaid
 flowchart LR
-    A[Your question] --> B[AI finds the limits:<br/>price, city, room]
-    B --> C[Search only<br/>matching listings]
-    C --> D[Answer, with<br/>sources]
+    A[AI finds the limits:<br/>price, city, room] --> B[Search only<br/>matching listings]
+    B --> C[Answer,<br/>with sources]
 ```
 
 **Why not a normal search?** A search by meaning alone ignores hard limits. Ask for "under $80" and it can happily return a $200 room that *sounds* similar. Here, the AI first turns your question into filters, and only then searches.
