@@ -1,110 +1,98 @@
-# 🏠 US Airbnb Travel Agent — Agentic RAG
+# US Airbnb Travel Agent
 
-An AI travel assistant that answers natural-language questions about Airbnb listings across **5 major US cities**. It combines **semantic search** with **structured metadata filtering**, and returns **grounded, cited answers** — no hallucinated listings.
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white) ![ChromaDB](https://img.shields.io/badge/ChromaDB-257de0) ![Llama 3.3](https://img.shields.io/badge/Llama%203.3-6a4ce2) ![MIT License](https://img.shields.io/badge/MIT%20License-green)
 
-Built as an end-to-end applied-AI project: data pipeline → vector retrieval → LLM agent → evaluation → deployment.
+Ask for a place to stay in plain English, and get answers from **real Airbnb listings**, with a source for each one. It covers 15,000 listings in 5 US cities.
 
----
+### [▶ Open the live demo](https://deepak420-grandmaster-airbnb-agentic-rag-app-s4hmxa.streamlit.app/)
 
-## 🎥 Demo
-Link:- https://deepak420-grandmaster-airbnb-agentic-rag-app-s4hmxa.streamlit.app/
-<img width="1836" height="790" alt="image" src="https://github.com/user-attachments/assets/008b976c-9a98-4bea-9bdc-de156eaf26ce" />
+*You need a free key from [console.groq.com](https://console.groq.com). If the app is asleep, click the button to wake it. It takes a few minutes to start.*
 
+<img width="1836" alt="The travel agent answering a question" src="https://github.com/user-attachments/assets/008b976c-9a98-4bea-9bdc-de156eaf26ce" />
 
+**Jump to:** [How it works](#how-it-works) · [Results](#results) · [The data](#the-data) · [Run it](#run-it)
 
-Example question:
-> *"cheap private room in New Orleans under $80"*
+## Try asking
 
-The agent extracts filters (`price < $80`, `New Orleans`, `Private room`), retrieves matching listings, and writes a grounded recommendation citing each source.
+- *"cheap private room in New Orleans under $80"*
+- *"entire home in Chicago for under $150"*
+- *"quiet place in San Francisco"*
 
----
+## How it works
 
-## 🧠 How it works
-User question
-│
-▼
-[1] LLM extracts filters   → price, city, room type, vibe
-│
-▼
-[2] Hybrid retrieval       → metadata filter (ChromaDB) + semantic search (embeddings)
-│
-▼
-[3] Grounded generation    → LLM answers using ONLY retrieved listings, with citations
-│
-▼
-Cited recommendation
+```mermaid
+flowchart LR
+    A[Your question] --> B[AI finds the limits:<br/>price, city, room]
+    B --> C[Search only<br/>matching listings]
+    C --> D[Answer, with<br/>sources]
+```
 
-**Why "agentic"?** The model doesn't just embed-and-match. It *decides* which structured filters apply to a plain-English question, then constrains retrieval accordingly — fixing the classic RAG failure where semantic search ignores hard constraints like price or city.
+**Why not a normal search?** A search by meaning alone ignores hard limits. Ask for "under $80" and it can happily return a $200 room that *sounds* similar. Here, the AI first turns your question into filters, and only then searches.
 
----
+## Results
 
-## 🛠️ Tech Stack
+**Faithfulness** checks that every detail in an answer comes from the listings.
 
-| Layer | Tool |
-|-------|------|
-| LLM | Llama 3.3 70B (via Groq) |
-| Embeddings | sentence-transformers (`all-MiniLM-L6-v2`) |
-| Vector store | ChromaDB |
-| Evaluation | Custom faithfulness harness (LLM-as-judge) |
-| App | Streamlit |
-| Data | US Airbnb Open Data — 5 cities |
+![Faithfulness before and after](images/faithfulness.png)
 
----
+The first version liked to add nice words that were not in the data, such as "great location" and "highly recommended". I told it to state only what the listing says, and the score went from **0.60 to 0.92**.
 
-## 📊 Evaluation
+It is not perfect. At 0.92, a small part of an answer can still go beyond the listing, so check the source before you book.
 
-Faithfulness measures how strictly each answer stays grounded in retrieved listings (no invented details).
+<details>
+<summary><b>How was it measured?</b></summary>
 
-| Metric | Score |
-|--------|-------|
-| Faithfulness (baseline) | 0.60 |
-| Faithfulness (after prompt hardening) | **0.92** |
+<br>
 
-**Key engineering finding:** baseline faithfulness was dragged down by the LLM *embellishing* answers with qualities not in the data ("great location", "highly recommended"). Constraining the generation prompt to state only retrieved facts raised faithfulness from **0.60 → 0.92** — a concrete example of evaluation-driven iteration.
+A second AI model read each answer next to the listings it used, and judged whether each detail was supported.
 
----
+</details>
 
-## 🧹 Data Engineering Notes
+## The data
 
-Built a pipeline from raw open data to a clean, balanced index:
-- Started from **232k** US listings → filtered to 5 target cities → **94k** clean rows
-- Removed invalid rows: **$0/night** listings, **300-night minimums**
-- Balanced sample of **3,000 listings per city** → **15,000 indexed**
-- Cities: New York City, Los Angeles, San Francisco, Chicago, New Orleans
+![Median price by city](images/prices-by-city.png)
 
----
+<details>
+<summary><b>From 232,000 listings to 15,000</b></summary>
 
-## 🚀 Run locally
+<br>
+
+1. Started with 232,000 US listings
+2. Kept 5 cities: New York, Los Angeles, San Francisco, Chicago and New Orleans
+3. Removed bad rows, such as rooms at $0 a night or with a 300-night minimum. That left 94,000
+4. Took 3,000 from each city, so no city dominates
+
+The listings are from early 2023, so prices and availability have changed.
+
+</details>
+
+## Run it
 
 ```bash
-# clone
 git clone https://github.com/Deepak420-GrandMaster/Airbnb-agentic-rag.git
 cd Airbnb-agentic-rag
-
-# environment
 python3.12 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-
-# run
 streamlit run app.py
 ```
 
-You'll need a free Groq API key from [console.groq.com](https://console.groq.com).
+| Part | Tool |
+|---|---|
+| AI model | Llama 3.3 70B, through Groq |
+| Search by meaning | `all-MiniLM-L6-v2` |
+| Database | ChromaDB |
+| App | Streamlit |
+
+## Ideas for later
+
+- Search inside guest reviews
+- Remember earlier questions in the chat
+- Re-rank the results for better matches
 
 ---
 
-## 🔭 Possible extensions
-
-- Add review-text retrieval for richer semantic matching
-- Multi-turn conversation memory
-- Expand to international cities
-- Add a reranker for retrieval precision
-- Integrate hotels / flights as additional agent tools
-
----
-
-## 👤 Author
-
-**Deepak Prajapati**
-[LinkedIn](https://www.linkedin.com/in/deepak-prajapati-695963204) · [GitHub](https://github.com/Deepak420-GrandMaster)
+<p align="center">
+  👨‍💻 <b>Created by Deepak Prajapati</b><br>
+  <a href="https://deepak420-grandmaster.github.io/Deepak_Prajapati_portfolio.github.io/">Portfolio</a> · <a href="https://www.linkedin.com/in/deepak-prajapati-695963204">LinkedIn</a> · <a href="https://github.com/Deepak420-GrandMaster">GitHub</a>
+</p>
