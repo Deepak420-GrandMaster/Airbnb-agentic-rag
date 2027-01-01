@@ -90,6 +90,10 @@ streamlit run app.py
 - Remember earlier questions in the chat
 - Re-rank the results for better matches
 
+## License
+
+MIT. See [LICENSE](LICENSE). The listing data belongs to its original source.
+
 ---
 
 <p align="center">
